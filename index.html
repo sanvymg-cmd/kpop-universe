@@ -15,6 +15,17 @@
 .artcover img.artist-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;opacity:.94}
 .feature,.data-card,.chips .chip{cursor:pointer;transition:transform .18s,border-color .18s}
 .feature:hover,.data-card:hover{transform:translateY(-3px);border-color:#a86bba}
+
+.group-hero{width:100%;max-height:280px;object-fit:cover;border-radius:15px;margin:12px 0;border:1px solid var(--line);background:#0c0a13}
+.member-heading{margin:18px 0 8px;font-size:13px;font-weight:850}
+.member-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.member-chip{border:1px solid var(--line);background:#ffffff08;border-radius:12px;padding:10px;text-align:left;color:var(--text);cursor:pointer;min-width:0}
+.member-chip:hover{border-color:var(--pink);background:#ff5cba12}
+.member-chip strong{display:block;font-size:12px;overflow-wrap:anywhere}
+.member-chip small{color:var(--muted);font-size:10px}
+.member-note{color:var(--muted);font-size:11px;margin-top:9px}
+.artist-photo{object-fit:cover}
+@media(max-width:620px){.member-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.group-hero{max-height:200px}}
 </style>
 </head>
 <body>
@@ -51,6 +62,8 @@
 </main></div>
 <div class="modalback" id="artistModal" onclick="if(event.target===this)this.classList.remove('show')"><div class="modal"><div class="modalhead"><div><div class="eyebrow">ARTIST PROFILE</div><h2 id="modalName"></h2></div><button class="close" onclick="document.getElementById('artistModal').classList.remove('show')">✕</button></div><p id="modalInfo"></p><div id="modalMeta"></div><div class="modal-links" id="modalLinks"></div></div></div>
 <div class="modalback" id="addModal" onclick="if(event.target===this)this.classList.remove('show')"><div class="modal"><div class="modalhead"><div><div class="eyebrow">COMMUNITY CONTRIBUTION</div><h2>Add an artist entry</h2></div><button class="close" onclick="document.getElementById('addModal').classList.remove('show')">✕</button></div><p>Add a real artist or group to your local preview. New entries are saved only in this browser until a verified database is connected.</p><form id="addForm"><div class="formrow"><label>Artist / group name<input class="field" name="name" required maxlength="60"></label><label>Generation<select class="field" name="gen"><option>1st Gen</option><option>2nd Gen</option><option>3rd Gen</option><option>4th Gen</option><option>5th Gen</option><option>Soloist</option></select></label></div><div class="formrow"><label>Debut year<input class="field" name="year" type="number" min="1990" max="2035" required></label><label>Agency<input class="field" name="agency" maxlength="60" placeholder="Verify agency"></label></div><label>Short description<input class="field" name="desc" maxlength="140" placeholder="Add a factual short introduction"></label><button class="primary" type="submit">Save local entry</button></form></div></div>
+
+<div class="modalback" id="memberModal" onclick="if(event.target===this)this.classList.remove('show')"><div class="modal"><div class="modalhead"><div><div class="eyebrow">ARTIST SPOTLIGHT</div><h2 id="memberName"></h2></div><button class="close" onclick="document.getElementById('memberModal').classList.remove('show')">✕</button></div><img id="memberPhoto" class="group-hero" alt="Artist reference photo" hidden><p id="memberBio">Individual profile information and official links.</p><div class="modal-links" id="memberLinks"></div></div></div>
 <script>
 
 /* Interactive section explorer and artist images */
@@ -154,6 +167,67 @@ const artists=[
 let currentGen="All", query="";
 const grid=document.getElementById('artistGrid');
 function render(){const list=artists.filter(a=>(currentGen==="All"||a.gen===currentGen)&&[a.name,a.gen,a.agency,a.desc].join(" ").toLowerCase().includes(query));grid.innerHTML=list.map((a,i)=>`<article class="artist" tabindex="0" role="button" onclick="openArtist('${encodeURIComponent(a.name)}')" onkeydown="if(event.key==='Enter')openArtist('${encodeURIComponent(a.name)}')"><div class="artcover">${a.name.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()}</div><div class="artistbody"><div class="artisttitle"><h3>${esc(a.name)}</h3><span class="tag">${esc(a.gen)}</span></div><p>${a.year} · ${esc(a.agency)}</p><div class="artistfoot"><span>✦ ${a.members} members</span><span>View profile ↗</span></div></div></article>`).join('')||'<div class="empty">No matches yet. Try another search or generation.</div>'}
+
+/* Member profiles: curated starter lineups; confirm current status on official channels. */
+const groupMembers={
+"BTS":["RM","Jin","SUGA","j-hope","Jimin","V","Jung Kook"],
+"BLACKPINK":["Jisoo","Jennie","Rosé","Lisa"],
+"TWICE":["Nayeon","Jeongyeon","Momo","Sana","Jihyo","Mina","Dahyun","Chaeyoung","Tzuyu"],
+"SEVENTEEN":["S.Coups","Jeonghan","Joshua","Jun","Hoshi","Wonwoo","Woozi","The8","Mingyu","DK","Seungkwan","Vernon","Dino"],
+"Stray Kids":["Bang Chan","Lee Know","Changbin","Hyunjin","Han","Felix","Seungmin","I.N"],
+"ATEEZ":["Hongjoong","Seonghwa","Yunho","Yeosang","San","Mingi","Wooyoung","Jongho"],
+"TOMORROW X TOGETHER":["Soobin","Yeonjun","Beomgyu","Taehyun","Huening Kai"],
+"ITZY":["Yeji","Lia","Ryujin","Chaeryeong","Yuna"],
+"aespa":["Karina","Giselle","Winter","Ningning"],
+"IVE":["Yujin","Gaeul","Rei","Wonyoung","Liz","Leeseo"],
+"ZEROBASEONE":["Sung Hanbin","Kim Jiwoong","Zhang Hao","Seok Matthew","Kim Taerae","Ricky","Kim Gyuvin","Park Gunwook","Han Yujin"],
+"RIIZE":["Shotaro","Eunseok","Sungchan","Wonbin","Sohee","Anton"],
+"BABYMONSTER":["Ruka","Pharita","Asa","Ahyeon","Rami","Rora","Chiquita"],
+"TWS":["Shinyu","Dohoon","Youngjae","Hanjin","Jihoon","Kyungmin"],
+"ILLIT":["Yunah","Minju","Moka","Wonhee","Iroha"],
+"Girls' Generation":["Taeyeon","Sunny","Tiffany","Hyoyeon","Yuri","Sooyoung","Yoona","Seohyun"],
+"SHINee":["Onew","Key","Minho","Taemin"],
+"EXO":["Xiumin","Suho","Lay","Baekhyun","Chen","Chanyeol","D.O.","Kai","Sehun"],
+"TVXQ!":["Yunho","Changmin"],
+"H.O.T.":["Moon Hee-joon","Jang Woo-hyuk","Tony An","Kangta","Lee Jae-won"],
+"S.E.S.":["Bada","Eugene","Shoo"],
+"Sechs Kies":["Eun Ji-won","Lee Jai-jin","Kim Jae-duck","Jang Su-won","Kang Sung-hoon","Ko Ji-yong"],
+"Shinhwa":["Eric","Lee Min-woo","Kim Dong-wan","Shin Hye-sung","Jun Jin","Andy"],
+"Fin.K.L":["Lee Hyori","Ock Joo-hyun","Lee Jin","Sung Yu-ri"]
+};
+function memberSearchLink(name){return "https://www.google.com/search?q="+encodeURIComponent(name+" K-pop official profile")}
+function showMember(name,group){
+ document.getElementById("memberName").textContent=name;
+ document.getElementById("memberBio").textContent="Member of "+group+". This spotlight links to public profile discovery; confirm current activities and agency details through official artist channels.";
+ const photo=document.getElementById("memberPhoto");photo.hidden=true;photo.removeAttribute("src");
+ fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(name.replaceAll(" ","_"))).then(r=>r.ok?r.json():null).then(d=>{if(d?.thumbnail?.source){photo.src=d.thumbnail.source;photo.hidden=false}}).catch(()=>{});
+ document.getElementById("memberLinks").innerHTML="<a target='_blank' rel='noopener' href='"+memberSearchLink(name)+"'>Find official profile ↗</a><a target='_blank' rel='noopener' href='https://www.youtube.com/results?search_query='+encodeURIComponent('"+name+" official')>Official videos ↗</a>";
+ document.getElementById("memberModal").classList.add("show");
+}
+const previousOpenArtist=openArtist;
+openArtist=function(encoded){
+ previousOpenArtist(encoded);
+ const name=decodeURIComponent(encoded),artist=artists.find(x=>x.name===name);
+ if(!artist)return;
+ const modal=document.getElementById("artistModal");
+ let old=modal.querySelector(".group-hero");if(old)old.remove();
+ const title=modal.querySelector("#modalInfo");
+ const photo=document.createElement("img");photo.className="group-hero";photo.alt=name+" group photo";
+ photo.hidden=true;title.insertAdjacentElement("afterend",photo);
+ fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(name.replaceAll(" ","_"))).then(r=>r.ok?r.json():null).then(d=>{if(d?.thumbnail?.source){photo.src=d.thumbnail.source;photo.hidden=false}}).catch(()=>{});
+ const oldMembers=modal.querySelector("#memberSection");if(oldMembers)oldMembers.remove();
+ const members=groupMembers[name];
+ if(members){
+  const section=document.createElement("section");section.id="memberSection";
+  section.innerHTML="<div class='member-heading'>MEMBERS & LINEUP</div><div class='member-grid'>"+members.map(m=>"<button class='member-chip' type='button' data-member='"+esc(m)+"'><strong>"+esc(m)+"</strong><small>View member spotlight ↗</small></button>").join("")+"</div><p class='member-note'>Lineup shown is a reference starter list. Group membership and current activity can change; check official profiles for the latest status.</p>";
+  modal.querySelector("#modalMeta").insertAdjacentElement("afterend",section);
+  section.querySelectorAll("[data-member]").forEach(b=>b.addEventListener("click",()=>showMember(b.dataset.member,name)));
+ }else{
+  const section=document.createElement("p");section.id="memberSection";section.className="member-note";section.textContent="A verified member-by-member lineup is being prepared for this artist. We won't guess or publish unconfirmed member details.";
+  modal.querySelector("#modalMeta").insertAdjacentElement("afterend",section);
+ }
+};
+
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function openArtist(encoded){const name=decodeURIComponent(encoded),a=artists.find(x=>x.name===name);if(!a)return;document.getElementById('modalName').textContent=a.name;document.getElementById('modalInfo').textContent=a.desc;document.getElementById('modalMeta').innerHTML='<p><b>Generation:</b> '+esc(a.gen)+'　 <b>Debut:</b> '+a.year+'<br><b>Agency:</b> '+esc(a.agency)+'<br><b>Members:</b> '+esc(a.members)+'<br><b>Essential songs:</b> '+a.songs.map(esc).join(' · ')+'</p>';document.getElementById('modalLinks').innerHTML='<a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+encodeURIComponent(a.name+' official music video')+'">YouTube ↗</a><a target="_blank" rel="noopener" href="https://open.spotify.com/search/'+encodeURIComponent(a.name)+'">Spotify ↗</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent(a.name+' official website')+'">Official links ↗</a><button class="pillbtn" onclick="saveFav('+JSON.stringify(a.name).replace(/</g,'\\u003c')+')">♡ Save favourite</button>';document.getElementById('artistModal').classList.add('show')}
 document.getElementById('generationFilters').addEventListener('click',e=>{const b=e.target.closest('[data-gen]');if(!b)return;currentGen=b.dataset.gen;document.querySelectorAll('#generationFilters .chip').forEach(x=>x.classList.toggle('active',x===b));render()});
