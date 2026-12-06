@@ -201,7 +201,7 @@ function showMember(name,group){
  document.getElementById("memberBio").textContent="Member of "+group+". This spotlight links to public profile discovery; confirm current activities and agency details through official artist channels.";
  const photo=document.getElementById("memberPhoto");photo.hidden=true;photo.removeAttribute("src");
  fetch("https://en.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(name.replaceAll(" ","_"))).then(r=>r.ok?r.json():null).then(d=>{if(d?.thumbnail?.source){photo.src=d.thumbnail.source;photo.hidden=false}}).catch(()=>{});
- document.getElementById("memberLinks").innerHTML="<a target='_blank' rel='noopener' href='"+memberSearchLink(name)+"'>Find official profile ↗</a><a target='_blank' rel='noopener' href='https://www.youtube.com/results?search_query='+encodeURIComponent('"+name+" official')>Official videos ↗</a>";
+ document.getElementById("memberLinks").innerHTML="<a target='_blank' rel='noopener' href='"+memberSearchLink(name)+"'>Find official profile ↗</a><a target='_blank' rel='noopener' href='https://www.youtube.com/results?search_query="+encodeURIComponent(name+" official")+"'>Official videos ↗</a>";
  document.getElementById("memberModal").classList.add("show");
 }
 const previousOpenArtist=openArtist;
